@@ -1,0 +1,20 @@
+---
+gradebook_number: 5
+
+worker_ip: 192.168.0.186
+db_ip: 192.168.0.185
+
+app_port: 8080
+
+db_name: mywebapp
+db_user: mywebapp
+db_password: mywebapp_password
+db_port: 5432
+
+ansible_managed_user: ansible
+teacher_user: teacher
+teacher_password: "12345678"
+
+app_user: app
+operator_user: operator
+operator_password: "12345678"

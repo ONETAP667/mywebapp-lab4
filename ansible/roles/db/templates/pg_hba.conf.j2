@@ -1,0 +1,6 @@
+local   all             postgres                                peer
+local   all             all                                     peer
+
+host    {{ db_name }}   {{ db_user }}   {{ worker_ip }}/32       scram-sha-256
+host    all             all           127.0.0.1/32              scram-sha-256
+host    all             all           {{ db_ip }}/32             scram-sha-256

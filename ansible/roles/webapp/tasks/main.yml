@@ -1,0 +1,113 @@
+---
+- name: Install Python application dependencies
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-venv
+      - python3-pip
+      - rsync
+    state: present
+    update_cache: true
+
+- name: Create app user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create operator user
+  ansible.builtin.user:
+    name: "{{ operator_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+    password: "{{ operator_password | password_hash('sha512') }}"
+
+- name: Allow operator limited service control
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/operator-mywebapp
+    owner: root
+    group: root
+    mode: "0440"
+    content: |
+      {{ operator_user }} ALL=(root) NOPASSWD: /bin/systemctl start mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /bin/systemctl stop mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /bin/systemctl restart mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /bin/systemctl status mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /bin/systemctl reload nginx
+      {{ operator_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl start mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl stop mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl status mywebapp
+      {{ operator_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: /opt/mywebapp
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0755"
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: /etc/mywebapp
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy application source code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/"
+    dest: /opt/mywebapp/app/
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0644"
+  notify: Restart mywebapp
+
+- name: Copy requirements
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../requirements.txt"
+    dest: /opt/mywebapp/requirements.txt
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0644"
+  notify: Restart mywebapp
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv /opt/mywebapp/.venv
+    creates: /opt/mywebapp/.venv/bin/python
+
+- name: Install Python requirements
+  ansible.builtin.pip:
+    requirements: /opt/mywebapp/requirements.txt
+    virtualenv: /opt/mywebapp/.venv
+
+- name: Generate application config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/mywebapp/config.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mywebapp
+
+- name: Install mywebapp systemd unit
+  ansible.builtin.template:
+    src: mywebapp.service.j2
+    dest: /etc/systemd/system/mywebapp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mywebapp
+
+- name: Ensure mywebapp is started
+  ansible.builtin.systemd:
+    name: mywebapp
+    state: started
+    enabled: true
+    daemon_reload: true

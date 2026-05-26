@@ -1,0 +1,14 @@
+data_directory = '/var/lib/postgresql/16/main'
+hba_file = '/etc/postgresql/16/main/pg_hba.conf'
+ident_file = '/etc/postgresql/16/main/pg_ident.conf'
+external_pid_file = '/var/run/postgresql/16-main.pid'
+
+listen_addresses = '{{ db_ip }},127.0.0.1'
+port = {{ db_port }}
+
+max_connections = 100
+shared_buffers = 128MB
+dynamic_shared_memory_type = posix
+unix_socket_directories = '/var/run/postgresql'
+
+ssl = off

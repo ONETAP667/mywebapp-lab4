@@ -1,0 +1,15 @@
+[Unit]
+Description=MyWebApp FastAPI Application
+After=network.target postgresql.service
+
+[Service]
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory=/opt/mywebapp
+Environment=MYWEBAPP_CONFIG=/etc/mywebapp/config.yaml
+ExecStart=/opt/mywebapp/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port {{ app_port }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
